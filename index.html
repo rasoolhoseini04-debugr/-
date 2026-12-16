@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بازی علوم ششم | نیروی خالص</title>
+<style>
+:root{--navy:#082e50;--blue:#145da0;--pale:#eaf3ff;--ink:#172b3d;--line:#c8d8e8;--green:#16834a;--red:#b83232}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6fb;color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#062746,#145da0);color:#fff;padding:22px 16px;text-align:center;border-radius:0 0 24px 24px}
+header h1{font-size:clamp(22px,5vw,32px);margin:0 0 8px}
+header p{margin:0;font-size:14px;opacity:.95}
+main{max-width:900px;margin:18px auto;padding:0 12px 30px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 4px 14px #0b31500d}
+label{display:block;font-weight:bold;margin:10px 0 6px}
+input[type=text],input[type=number]{width:100%;padding:12px;border:1px solid #b9c9d8;border-radius:10px;font:inherit;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.q h3{margin:0 0 10px;color:var(--navy);font-size:18px}
+.diagram{background:var(--pale);border-radius:10px;padding:10px;margin-bottom:10px;text-align:center;font-weight:bold;line-height:1.9}
+.arrows{font-size:13px;color:#254d75}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+select{width:100%;padding:10px;border:1px solid #b9c9d8;border-radius:9px;font:inherit;background:white}
+button{border:0;border-radius:11px;padding:13px 18px;font:inherit;font-weight:bold;cursor:pointer}
+.primary{background:var(--navy);color:white;width:100%;margin-top:12px}
+.secondary{background:#e5eef8;color:var(--navy)}
+.note{font-size:13px;color:#4b6175;line-height:1.8}
+#result{display:none}
+.good{color:var(--green);font-weight:bold}.bad{color:var(--red);font-weight:bold}
+.score{font-size:26px;color:var(--navy);font-weight:bold}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.fields{grid-template-columns:1fr 1fr}main{padding:0 10px 24px}}
+</style>
+</head>
+<body>
+<header>
+<h1>علوم ششم | بازی نیروی خالص</h1>
+<p>به هر ۱۰ موقعیت پاسخ بده و در پایان نتیجه‌ات را ثبت کن.</p>
+</header>
+<main>
+<section class="panel">
+<h2>مشخصات دانش‌آموز</h2>
+<label for="student">نام و نام خانوادگی</label>
+<input id="student" type="text" maxlength="70" placeholder="نام خود را وارد کن">
+<p class="note">برای هر سؤال، جهت نیروی خالص و مقدار آن را مشخص کن. اگر دو نیرو برابر و خلاف جهت باشند، نیروی خالص صفر و نیروها متعادل‌اند.</p>
+</section>
+<section class="grid" id="questions"></section>
+<section class="panel">
+<button class="primary" id="submitBtn" onclick="finishGame()">پایان بازی و ثبت نتیجه</button>
+<p class="note">هر سؤال ۲ امتیاز دارد؛ یک امتیاز برای جهت و یک امتیاز برای مقدار نیروی خالص. نمره از ۲۰ محاسبه می‌شود.</p>
+</section>
+<section class="panel" id="result" aria-live="polite">
+<h2>نتیجه بازی</h2>
+<div class="score" id="scoreText"></div>
+<p id="detailText"></p>
+<p id="sendStatus" class="note"></p>
+</section>
+</main>
+<script>
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyGeMg1UXQnMtgxePwj3ttR2tYtZ80QtYD42r5Ae1OJ61-WSREZyp4NumHTh_pHbzQ/exec";
+const qs = [
+ {a:30,b:20,dir:"right",net:50,kind:"same"},
+ {a:40,b:25,dir:"right",net:65,kind:"same"},
+ {a:60,b:30,dir:"right",net:90,kind:"same"},
+ {a:50,b:20,dir:"right",net:70,kind:"same"},
+ {a:50,b:20,dir:"right",net:30,kind:"opposite"},
+ {a:45,b:15,dir:"right",net:30,kind:"opposite"},
+ {a:35,b:15,dir:"right",net:20,kind:"opposite"},
+ {a:55,b:25,dir:"right",net:30,kind:"opposite"},
+ {a:30,b:30,dir:"balanced",net:0,kind:"opposite"},
+ {a:40,b:40,dir:"balanced",net:0,kind:"opposite"}
+];
+const fa = n => String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
+const holder=document.getElementById("questions");
+qs.forEach((q,i)=>{
+ const force=q.kind==="same"
+ ? `${fa(q.a)} نیوتون → &nbsp;&nbsp; ${fa(q.b)} نیوتون →`
+ : `${fa(q.a)} نیوتون → &nbsp;&nbsp; ${fa(q.b)} نیوتون ←`;
+ const el=document.createElement("article");
+ el.className="q";
+ el.innerHTML=`
+ <h3>سؤال ${fa(i+1)}</h3>
+ <div class="diagram"><div class="arrows">${force}</div><div>📦 جعبه</div></div>
+ <div class="fields">
+  <div><label for="d${i}">جهت نیروی خالص</label>
+   <select id="d${i}"><option value="">انتخاب کن</option><option value="right">به سمت راست</option><option value="left">به سمت چپ</option><option value="balanced">نیروها متعادل‌اند</option></select>
+  </div>
+  <div><label for="n${i}">مقدار (نیوتون)</label>
+   <input id="n${i}" type="number" min="0" max="200" inputmode="numeric" placeholder="مثلاً ۵۰">
+  </div>
+ </div>`;
+ holder.appendChild(el);
+});
+function finishGame(){
+ const name=document.getElementById("student").value.trim();
+ if(!name){alert("لطفاً نام و نام خانوادگی را وارد کن.");document.getElementById("student").focus();return;}
+ const answers={}; let correct=0, wrong=0;
+ qs.forEach((q,i)=>{
+  const d=document.getElementById("d"+i).value;
+  const raw=document.getElementById("n"+i).value;
+  const n=raw===""?NaN:Number(raw);
+  const dirOK=d===q.dir, numOK=n===q.net;
+  if(dirOK) correct++; else wrong++;
+  if(numOK) correct++; else wrong++;
+  answers["سؤال "+(i+1)]={direction:d,netForce:raw,directionCorrect:dirOK,netForceCorrect:numOK};
+ });
+ const score=correct; // 20 parts, one point each
+ document.getElementById("scoreText").textContent=`${fa(score)} از ۲۰`;
+ document.getElementById("detailText").textContent=`پاسخ‌های درست: ${fa(correct)} | پاسخ‌های نادرست یا بی‌پاسخ: ${fa(wrong)}`;
+ document.getElementById("result").style.display="block";
+ document.getElementById("sendStatus").textContent="در حال ثبت نتیجه...";
+ document.getElementById("submitBtn").disabled=true;
+ document.getElementById("submitBtn").textContent="نتیجه ثبت شد";
+ const payload={name,correct,wrong,score,answers};
+ fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(payload)})
+ .then(()=>{document.getElementById("sendStatus").textContent="درخواست ثبت نتیجه ارسال شد. برای اطمینان، ردیف جدید را در Google Sheets بررسی کن.";})
+ .catch(()=>{document.getElementById("sendStatus").textContent="ارسال خودکار انجام نشد. اتصال اینترنت را بررسی کن و دوباره فایل را باز کن.";document.getElementById("submitBtn").disabled=false;document.getElementById("submitBtn").textContent="تلاش دوباره برای ثبت نتیجه";});
+ window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+</script>
+</body>
+</html>
